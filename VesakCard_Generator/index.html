@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Vesak Card Generator</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,700;1,300;1,400&family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --gold: #C9856A;
+    --gold-light: #E8A898;
+    --saffron: #D4614A;
+    --deep-maroon: #8B3A3A;
+    --lotus-pink: #E8849A;
+    --bodhi-green: #2D6A4F;
+    --ivory: #FDF0ED;
+    --bg-light: #FDE8E4;
+    --bg-dark: #2A1218;
+    --card-light: #FFF0EE;
+    --card-dark: #3A1820;
+    --text-light: #4A1C1C;
+    --text-dark: #F2C4BC;
+    --border-light: #C9856A;
+    --border-dark: #A06060;
+    --rg1: #FBDDD8; --rg2: #F5C2BA; --rg3: #E8A898; --rg4: #D4856E;
+    --blush1: #FCE4E8; --blush2: #F8C8D0; --blush3: #F0A0B0;
+  }
+  html.dark { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: linear-gradient(135deg, #FDE8E4 0%, #FBDDD8 30%, #FCE4E8 60%, #F8D0D8 100%);
+    color: var(--text-light);
+    transition: background 0.4s, color 0.4s;
+    min-height: 100vh;
+  }
+  html.dark body {
+    background: linear-gradient(135deg, #2A1218 0%, #3A1820 40%, #2E1428 100%);
+    color: var(--text-dark);
+  }
+  .lantern-bg { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 0; }
+  .lantern {
+    position: absolute; width: 12px; height: 18px;
+    border-radius: 50% 50% 40% 40%; opacity: 0.15;
+    animation: floatUp linear infinite;
+  }
+  html.dark .lantern { opacity: 0.25; }
+  @keyframes floatUp {
+    0%   { transform: translateY(110vh) translateX(0) scale(1); opacity: 0; }
+    10%  { opacity: 0.2; }
+    50%  { transform: translateY(50vh) translateX(20px) scale(1.05); }
+    90%  { opacity: 0.15; }
+    100% { transform: translateY(-10vh) translateX(-10px) scale(0.9); opacity: 0; }
+  }
+  #card-preview {
+    background: linear-gradient(135deg, #FFF0EE 0%, #FBDDD8 30%, #F8C8D0 60%, #F5B8C4 100%);
+    border: 3px solid var(--gold); border-radius: 16px;
+    position: relative; overflow: hidden;
+    box-shadow: 0 0 40px rgba(201,133,106,0.3), inset 0 0 60px rgba(201,133,106,0.05);
+    width: 100%; max-width: 520px; aspect-ratio: 5/7;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: space-between;
+    padding: 28px 24px 20px;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+  }
+  html.dark #card-preview {
+    background: linear-gradient(135deg, #3A1820 0%, #4A2030 30%, #3E1828 60%, #2E1020 100%);
+    border-color: var(--gold-light);
+    box-shadow: 0 0 50px rgba(232,168,152,0.2), inset 0 0 60px rgba(201,133,106,0.08);
+  }
+  #card-preview::before, #card-preview::after {
+    content: ''; position: absolute; width: 80px; height: 80px;
+    border: 2px solid var(--gold); opacity: 0.5;
+  }
+  #card-preview::before { top: 12px; left: 12px; border-right: none; border-bottom: none; border-radius: 8px 0 0 0; }
+  #card-preview::after  { bottom: 12px; right: 12px; border-left: none; border-top: none; border-radius: 0 0 8px 0; }
+  .card-corner-br { position: absolute; bottom: 12px; left: 12px; width: 80px; height: 80px; border: 2px solid var(--gold); border-right: none; border-top: none; border-radius: 0 0 0 8px; opacity: 0.5; }
+  .card-corner-tl { position: absolute; top: 12px; right: 12px; width: 80px; height: 80px; border: 2px solid var(--gold); border-left: none; border-bottom: none; border-radius: 0 8px 0 0; opacity: 0.5; }
+  .card-title {
+    font-family: 'Outfit', sans-serif; font-weight: 700; color: #8B2A2A;
+    text-align: center; line-height: 1.2;
+    text-shadow: 0 1px 3px rgba(201,133,106,0.3);
+    z-index: 1; letter-spacing: -0.01em;
+  }
+  html.dark .card-title { color: var(--gold-light); text-shadow: 0 0 12px rgba(232,168,152,0.5); }
+  .card-subtitle {
+    font-family: 'DM Sans', sans-serif; font-style: italic; font-weight: 300;
+    color: var(--saffron); text-align: center; z-index: 1; letter-spacing: 0.05em;
+  }
+  html.dark .card-subtitle { color: #F0A898; }
+  .lotus-svg { z-index: 1; }
+  .bodhi-row { display: flex; gap: 6px; z-index: 1; justify-content: center; flex-wrap: wrap; }
+  .dharma-wheel { animation: spinSlow 12s linear infinite; }
+  @keyframes spinSlow { 100% { transform: rotate(360deg); } }
+  .card-message {
+    color: #5C2020; text-align: center;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-weight: 300; font-style: italic; line-height: 1.6; z-index: 1;
+  }
+  html.dark .card-message { color: #F0C0B8; }
+  .card-names {
+    color: #8B3030; text-align: center; z-index: 1;
+    font-family: 'DM Sans', sans-serif; font-weight: 600; letter-spacing: 0.01em;
+  }
+  html.dark .card-names { color: var(--gold-light); }
+  .stamp-container { position: absolute; bottom: 28px; right: 28px; transform: rotate(12deg); z-index: 2; }
+  .stamp-svg { filter: drop-shadow(0 2px 4px rgba(0,0,0,0.3)); }
+  .form-input {
+    background: rgba(253,224,218,0.7); border: 1.5px solid var(--gold);
+    border-radius: 8px; padding: 10px 14px;
+    font-family: 'DM Sans', sans-serif; font-size: 0.95rem;
+    color: var(--text-light); width: 100%;
+    transition: border-color 0.2s, box-shadow 0.2s; outline: none;
+  }
+  html.dark .form-input { background: rgba(58,24,32,0.8); border-color: var(--border-dark); color: #F2C4BC; }
+  .form-input:focus { border-color: var(--saffron); box-shadow: 0 0 0 3px rgba(212,97,74,0.15); }
+  html.dark .form-input:focus { border-color: var(--gold-light); box-shadow: 0 0 0 3px rgba(232,168,152,0.15); }
+  .form-input::placeholder { color: #B07870; opacity: 0.7; }
+  .btn-gold {
+    background: linear-gradient(135deg, #C9856A, #E0A090, #B87060);
+    color: #fff; font-family: 'Outfit', sans-serif; font-size: 0.8rem; font-weight: 600;
+    border-radius: 8px; padding: 10px 20px; border: none; cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s;
+    box-shadow: 0 3px 12px rgba(201,133,106,0.4); letter-spacing: 0.04em;
+  }
+  .btn-gold:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(201,133,106,0.5); }
+  .btn-gold:active { transform: translateY(0); }
+  .btn-outline {
+    background: transparent; border: 1.5px solid var(--gold); color: var(--gold);
+    font-family: 'Outfit', sans-serif; font-size: 0.75rem; font-weight: 500;
+    border-radius: 8px; padding: 9px 16px; cursor: pointer; transition: all 0.2s; letter-spacing: 0.04em;
+  }
+  .btn-outline:hover { background: rgba(201,133,106,0.1); }
+  html.dark .btn-outline { border-color: var(--gold-light); color: var(--gold-light); }
+  html.dark .btn-outline:hover { background: rgba(232,168,152,0.1); }
+  .toggle-track {
+    width: 48px; height: 26px; border-radius: 13px; background: #D4A0A0;
+    position: relative; cursor: pointer; transition: background 0.3s;
+    border: 1.5px solid var(--gold); flex-shrink: 0;
+  }
+  html.dark .toggle-track { background: #4A2A40; border-color: #A06080; }
+  .toggle-knob {
+    position: absolute; top: 2px; left: 2px; width: 18px; height: 18px;
+    border-radius: 50%; background: white; transition: transform 0.3s;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.25);
+  }
+  html.dark .toggle-knob { transform: translateX(22px); }
+  .section-card {
+    background: rgba(253,224,218,0.55); border: 1px solid rgba(201,133,106,0.3);
+    border-radius: 12px; padding: 20px; backdrop-filter: blur(4px);
+  }
+  html.dark .section-card { background: rgba(58,24,32,0.5); border-color: rgba(201,133,106,0.2); }
+  .section-label {
+    font-family: 'Outfit', sans-serif; font-size: 0.68rem; font-weight: 600;
+    letter-spacing: 0.12em; color: var(--saffron); text-transform: uppercase; margin-bottom: 6px;
+  }
+  html.dark .section-label { color: var(--gold-light); }
+  .ornament-divider { display: flex; align-items: center; gap: 10px; color: var(--gold); font-size: 1.1rem; user-select: none; }
+  .ornament-divider::before, .ornament-divider::after {
+    content: ''; flex: 1; height: 1px;
+    background: linear-gradient(90deg, transparent, var(--gold), transparent); opacity: 0.5;
+  }
+  #toast {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(80px);
+    background: linear-gradient(135deg, #5C2020, #8B3A3A); color: #F8D0C8;
+    padding: 12px 24px; border-radius: 999px;
+    font-family: 'DM Sans', sans-serif; font-size: 0.95rem;
+    border: 1px solid var(--gold); z-index: 9999;
+    transition: transform 0.4s cubic-bezier(0.34,1.56,0.64,1), opacity 0.4s;
+    opacity: 0; pointer-events: none;
+  }
+  #toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+  .theme-radio { display: none; }
+  .theme-label {
+    border: 1.5px solid rgba(201,133,106,0.4); border-radius: 8px; padding: 8px 12px;
+    cursor: pointer; font-family: 'DM Sans', sans-serif; font-size: 0.82rem;
+    transition: all 0.2s; text-align: center; color: #8B5050;
+    background: rgba(253,224,218,0.4);
+  }
+  html.dark .theme-label { color: #C8A0A0; background: rgba(58,24,32,0.4); }
+  .theme-radio:checked + .theme-label {
+    border-color: var(--gold); background: rgba(201,133,106,0.18);
+    color: var(--text-light); box-shadow: 0 0 0 2px rgba(201,133,106,0.2);
+  }
+  html.dark .theme-radio:checked + .theme-label { color: var(--gold-light); }
+  @media (max-width: 768px) { #card-preview { max-width: 340px; } }
+  .gradient-title {
+    background: linear-gradient(135deg, #B07060, #C9856A, #E0A090, #B87060);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+  }
+  html.dark .gradient-title {
+    background: linear-gradient(135deg, #F2C4BC, #FFD0C8, #F2A4A0, #FFB8B0);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+  }
+  /* Modal preview */
+  .preview-modal { display: none; position: fixed; inset: 0; background: rgba(8,6,10,0.6); z-index: 9999; align-items: center; justify-content: center; padding: 28px; }
+  .preview-modal.show { display: flex; }
+  .preview-modal .modal-card-wrap { max-width: 920px; width: 100%; display:flex; gap:18px; align-items:flex-start; }
+  .preview-modal .modal-controls { display:flex; flex-direction:column; gap:10px; min-width:160px; }
+  .preview-modal .modal-content { background: transparent; display:flex; align-items:center; justify-content:center; }
+  .preview-close { background: rgba(255,255,255,0.06); border: none; color: white; padding: 8px 12px; border-radius: 8px; cursor:pointer; }
+  .preview-open-target { cursor: zoom-in; }
+  select.form-input option { background: #FDE8E4; color: #4A1C1C; }
+  html.dark select.form-input option { background: #3A1820; color: #F2C4BC; }
+  .buddha-img { position: absolute; left: 50%; top: 42%; transform: translate(-50%,-40%); width: 62%; height: auto; opacity: 0.12; pointer-events: none; z-index: 0; filter: drop-shadow(0 8px 20px rgba(0,0,0,0.12)); }
+</style>
+</head>
+<body>
+
+<div class="lantern-bg" id="lanternBg"></div>
+<div id="toast">✨ Card downloaded!</div>
+
+<header class="relative z-10 text-center pt-8 pb-4 px-4">
+  <div class="ornament-divider max-w-xl mx-auto mb-3"><span>☸</span></div>
+  <h1 class="text-3xl md:text-4xl font-black gradient-title" style="font-family:'Outfit',sans-serif;letter-spacing:-0.02em;">
+    Vesak Card Generator
+  </h1>
+  <p class="text-sm mt-2 opacity-70" style="font-family:'DM Sans',sans-serif;font-style:italic;font-weight:300;">
+    Celebrating the Birth, Enlightenment &amp; Parinirvāṇa of the Buddha
+  </p>
+  <div class="ornament-divider max-w-xl mx-auto mt-3"><span>🪷</span></div>
+</header>
+
+<main class="relative z-10 max-w-5xl mx-auto px-4 pb-16 mt-6">
+  <div class="flex flex-col lg:flex-row gap-8 items-start">
+
+    <div class="w-full lg:w-80 flex flex-col gap-5 flex-shrink-0">
+
+      <div class="section-card flex items-center justify-between">
+        <span class="section-label mb-0" style="margin-bottom:0">☀ Light / 🌙 Dark</span>
+        <div class="toggle-track" id="themeToggle" onclick="toggleTheme()">
+          <div class="toggle-knob"></div>
+        </div>
+      </div>
+
+      <div class="section-card flex flex-col gap-4">
+        <div>
+          <div class="section-label">✦ From (Sender)</div>
+          <input class="form-input" id="senderName" type="text" placeholder="Your name..." oninput="updateCard()" maxlength="40"/>
+        </div>
+        <div>
+          <div class="section-label">✦ To (Receiver)</div>
+          <input class="form-input" id="receiverName" type="text" placeholder="Recipient's name..." oninput="updateCard()" maxlength="40"/>
+        </div>
+      </div>
+
+      <div class="section-card">
+        <div class="section-label">✦ Message Style</div>
+        <div class="grid grid-cols-2 gap-2 mt-1">
+          <input type="radio" name="msgTheme" id="msg1" class="theme-radio" value="0" checked onchange="updateCard()"/>
+          <label for="msg1" class="theme-label">Traditional</label>
+          <input type="radio" name="msgTheme" id="msg2" class="theme-radio" value="1" onchange="updateCard()"/>
+          <label for="msg2" class="theme-label">Spiritual</label>
+          <input type="radio" name="msgTheme" id="msg3" class="theme-radio" value="2" onchange="updateCard()"/>
+          <label for="msg3" class="theme-label">Peaceful</label>
+          <input type="radio" name="msgTheme" id="msg4" class="theme-radio" value="3" onchange="updateCard()"/>
+          <label for="msg4" class="theme-label">Joyful</label>
+        </div>
+      </div>
+
+      <div class="section-card">
+        <div class="section-label">✦ Card Theme</div>
+        <select class="form-input mt-1" id="cardTheme" onchange="updateCard()">
+          <option value="lotus">🪷 Lotus Bloom</option>
+          <option value="bodhi">🌿 Bodhi Tree</option>
+          <option value="lantern">🏮 Paper Lanterns</option>
+          <option value="dharma">☸ Dharma Wheel</option>
+          <option value="serene">🌾 Serene Green</option>
+          <option value="sunset">🌇 Sunset Glow</option>
+          <option value="golden">✨ Golden Shine</option>
+          <option value="bloom">🌸 Floral Bloom</option>
+        </select>
+      </div>
+
+      <div class="section-card">
+        <div class="section-label">✦ Vesak Stamp</div>
+        <p class="text-xs opacity-60 mb-3" style="font-style:italic;">Auto-generated unique stamp for your card</p>
+        <button class="btn-outline w-full" onclick="generateStamp()">⟳ Regenerate Stamp</button>
+      </div>
+
+      <div class="section-card">
+        <div class="section-label">✦ Share &amp; Download</div>
+        <div class="grid grid-cols-2 gap-2 mt-1">
+          <button class="btn-gold" onclick="downloadCard()">⬇ Download</button>
+          <button class="btn-outline" onclick="shareEmail()">✉ Email</button>
+          <button class="btn-outline col-span-2" onclick="shareWhatsApp()" style="border-color:#25D366;color:#25D366;">
+            💬 Share on WhatsApp
+          </button>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="flex-1 flex flex-col items-center gap-4">
+      <div class="section-label text-center">✦ Live Card Preview</div>
+
+      <div id="card-preview" class="preview-open-target" onclick="openPreview()">
+        <div class="card-corner-br"></div>
+        <div class="card-corner-tl"></div>
+        <img id="buddhaImg" class="buddha-img" src="" alt="Buddha motif" />
+
+        <div class="flex flex-col items-center gap-1 z-10">
+          <div class="card-title text-sm md:text-base" style="font-size:clamp(0.65rem,2vw,0.9rem);">Sādhu · Sādhu · Sādhu</div>
+          <div id="card-main-title" class="card-title" style="font-size:clamp(1.1rem,4vw,1.8rem);">Happy Vesak</div>
+          <div class="card-subtitle" style="font-size:clamp(0.7rem,2vw,0.95rem);">වෙසක් පොහොය</div>
+        </div>
+
+        <div id="card-art" class="lotus-svg" style="width:100%;max-width:220px;display:flex;justify-content:center;align-items:center;"></div>
+
+        <div class="flex flex-col items-center gap-2 z-10 w-full">
+          <div id="card-message" class="card-message" style="font-size:clamp(0.7rem,2vw,0.9rem);padding:0 8px;">
+            May the light of the Dhamma illuminate your path with peace and wisdom.
+          </div>
+          <div class="ornament-divider w-full" style="font-size:0.8rem;"><span>✦</span></div>
+          <div id="card-from" class="card-names" style="font-size:clamp(0.7rem,2vw,0.85rem);opacity:0.9;">From: <em>—</em></div>
+          <div id="card-to" class="card-names" style="font-size:clamp(0.75rem,2vw,0.95rem);opacity:0.85;">To: <em>—</em></div>
+        </div>
+
+        <div class="stamp-container" id="stampContainer"></div>
+
+        <div class="card-title" style="font-size:clamp(0.5rem,1.5vw,0.65rem);opacity:0.6;z-index:1;">
+          ✦ Buddhaṃ Saraṇaṃ Gacchāmi ✦
+        </div>
+      </div>
+
+      <!-- Preview Modal -->
+      <div id="previewModal" class="preview-modal" role="dialog" aria-hidden="true">
+        <div class="modal-card-wrap">
+          <div class="modal-content" id="modalCardContainer"></div>
+          <div class="modal-controls">
+            <button class="preview-close" onclick="downloadCard('modalCard')">⬇ Download</button>
+            <button class="preview-close" onclick="shareEmail()">✉ Email</button>
+            <button class="preview-close" onclick="shareWhatsApp()">💬 WhatsApp</button>
+            <button class="preview-close" onclick="closePreview()">✕ Close</button>
+          </div>
+        </div>
+      </div>
+
+      <p class="text-xs opacity-50 text-center" style="font-style:italic;">
+        Fill in names on the left to personalize your Vesak card
+      </p>
+    </div>
+
+  </div>
+</main>
+
+<script>
+const MESSAGES = [
+  "May the radiance of Vesak fill your home with peace, your heart with compassion, and your life with the blessings of the Triple Gem.",
+  "As the lotus rises pure from muddy waters, may your spirit rise above all suffering into the boundless light of Nibbāna.",
+  "On this sacred Vesak Poya, may all beings be happy, peaceful, and free from suffering. May loving-kindness fill every heart.",
+  "Wishing you a blessed and joyful Vesak! May the Buddha's teachings guide you to happiness, prosperity, and eternal peace. 🪷"
+];
+const PALI_BLESSINGS = ["Sukhi hotu","Sādhu","Namo Buddhāya","Sabbe sattā bhavantu sukhitattā","Buddhaṃ vandāmi","Dhammaṃ vandāmi","Saṅghaṃ vandāmi"];
+const STAMP_COLORS = [
+  { bg:"#8B0000", border:"#D4A017", text:"#F2C94C" },
+  { bg:"#2D5A27", border:"#8BC34A", text:"#E8F5E9" },
+  { bg:"#4A0E78", border:"#CE93D8", text:"#EDE7F6" },
+  { bg:"#1A237E", border:"#7986CB", text:"#E8EAF6" },
+  { bg:"#E65100", border:"#FFB74D", text:"#FFF3E0" },
+];
+const STAMP_MOTIFS = ["🪷","☸","🕊","✦","🙏","🌸","🏮"];
+let currentStamp = null;
+
+(function createLanterns() {
+  const bg = document.getElementById('lanternBg');
+  for (let i = 0; i < 18; i++) {
+    const l = document.createElement('div');
+    l.className = 'lantern';
+    const colors = ['#C9856A','#E8A898','#F0A0B0','#D4614A','#E8849A'];
+    l.style.cssText = `left:${Math.random()*100}%;background:${colors[Math.floor(Math.random()*colors.length)]};animation-duration:${8+Math.random()*12}s;animation-delay:${-Math.random()*15}s;width:${8+Math.random()*10}px;height:${12+Math.random()*14}px;`;
+    bg.appendChild(l);
+  }
+})();
+
+function toggleTheme() {
+  document.documentElement.classList.toggle('dark');
+  updateCard();
+}
+
+function getLotusArt(dark) {
+  const g1 = '#E8849A', g2 = '#C26070';
+  const gold = dark ? '#F2C94C' : '#D4A017';
+  return `<svg viewBox="0 0 200 160" xmlns="http://www.w3.org/2000/svg" width="180" height="144">
+    <defs>
+      <radialGradient id="lg1" cx="50%" cy="70%"><stop offset="0%" stop-color="${g1}"/><stop offset="100%" stop-color="${g2}"/></radialGradient>
+      <radialGradient id="lg2" cx="50%" cy="50%"><stop offset="0%" stop-color="#FFD700"/><stop offset="100%" stop-color="${gold}"/></radialGradient>
+    </defs>
+    <ellipse cx="100" cy="148" rx="70" ry="8" fill="${gold}" opacity="0.15"/>
+    <ellipse cx="100" cy="148" rx="50" ry="5" fill="${gold}" opacity="0.1"/>
+    <path d="M100 148 Q95 130 100 100" stroke="${gold}" stroke-width="2" fill="none" opacity="0.7"/>
+    <path d="M100 130 Q70 110 55 125 Q75 120 100 130" fill="#2D6A4F" opacity="0.7"/>
+    <path d="M100 130 Q130 110 145 125 Q125 120 100 130" fill="#2D6A4F" opacity="0.7"/>
+    <ellipse cx="100" cy="95" rx="15" ry="35" fill="url(#lg1)" opacity="0.4" transform="rotate(-30 100 95)"/>
+    <ellipse cx="100" cy="95" rx="15" ry="35" fill="url(#lg1)" opacity="0.4" transform="rotate(30 100 95)"/>
+    <ellipse cx="100" cy="85" rx="12" ry="30" fill="url(#lg1)" opacity="0.4" transform="rotate(-60 100 85)"/>
+    <ellipse cx="100" cy="85" rx="12" ry="30" fill="url(#lg1)" opacity="0.4" transform="rotate(60 100 85)"/>
+    <ellipse cx="74" cy="100" rx="14" ry="32" fill="url(#lg1)" opacity="0.75" transform="rotate(-18 74 100)"/>
+    <ellipse cx="126" cy="100" rx="14" ry="32" fill="url(#lg1)" opacity="0.75" transform="rotate(18 126 100)"/>
+    <ellipse cx="62" cy="108" rx="12" ry="28" fill="url(#lg1)" opacity="0.6" transform="rotate(-38 62 108)"/>
+    <ellipse cx="138" cy="108" rx="12" ry="28" fill="url(#lg1)" opacity="0.6" transform="rotate(38 138 108)"/>
+    <ellipse cx="100" cy="90" rx="16" ry="38" fill="url(#lg1)"/>
+    <ellipse cx="82" cy="96" rx="14" ry="34" fill="url(#lg1)" transform="rotate(-8 82 96)"/>
+    <ellipse cx="118" cy="96" rx="14" ry="34" fill="url(#lg1)" transform="rotate(8 118 96)"/>
+    <circle cx="100" cy="88" r="16" fill="url(#lg2)"/>
+    <circle cx="100" cy="88" r="10" fill="#FFD700" opacity="0.8"/>
+    <circle cx="100" cy="88" r="5" fill="${gold}"/>
+    ${[...Array(8)].map((_,i)=>{const a=(i/8)*Math.PI*2,r=12;return `<circle cx="${100+Math.cos(a)*r}" cy="${88+Math.sin(a)*r*0.5}" r="2" fill="#FFD700" opacity="0.9"/>`;}).join('')}
+  </svg>`;
+}
+
+function generateLeaves(dark) {
+  const positions = [[50,78],[60,68],[55,58],[70,50],[80,42],[90,35],[100,30],[110,35],[120,42],[130,50],[140,55],[148,72],[138,78],[65,78],[75,65],[85,52],[95,42],[115,50],[125,62],[105,52]];
+  return positions.map(([x,y]) => {
+    const r = Math.random()*20-10, s = 0.6+Math.random()*0.8;
+    const colors = ['#2D6A4F','#3A8060','#1E5A3A','#4A9A6A','#236B4F'];
+    const c = colors[Math.floor(Math.random()*colors.length)];
+    return `<ellipse cx="${x}" cy="${y}" rx="${9*s}" ry="${5*s}" fill="${c}" opacity="${0.75+Math.random()*0.25}" transform="rotate(${r} ${x} ${y})"/>`;
+  }).join('');
+}
+
+function getBodhiArt(dark) {
+  const gold = dark ? '#F2C94C' : '#D4A017';
+  return `<svg viewBox="0 0 200 160" xmlns="http://www.w3.org/2000/svg" width="180" height="144">
+    <defs><radialGradient id="bg1" cx="50%" cy="100%"><stop offset="0%" stop-color="${gold}" stop-opacity="0.2"/><stop offset="100%" stop-color="${gold}" stop-opacity="0"/></radialGradient></defs>
+    <ellipse cx="100" cy="155" rx="75" ry="6" fill="url(#bg1)"/>
+    <path d="M95 155 Q93 130 90 110 Q88 90 92 70 Q96 50 100 30" stroke="#5C3D1E" stroke-width="7" fill="none" stroke-linecap="round"/>
+    <path d="M105 155 Q107 130 110 110 Q112 90 108 70 Q104 50 100 30" stroke="#5C3D1E" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <path d="M92 90 Q70 70 50 75" stroke="#5C3D1E" stroke-width="4" fill="none" stroke-linecap="round"/>
+    <path d="M108 90 Q130 70 150 75" stroke="#5C3D1E" stroke-width="4" fill="none" stroke-linecap="round"/>
+    <path d="M95 65 Q80 45 65 48" stroke="#5C3D1E" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <path d="M105 65 Q120 45 135 48" stroke="#5C3D1E" stroke-width="3" fill="none" stroke-linecap="round"/>
+    ${generateLeaves(dark)}
+    <circle cx="100" cy="55" r="35" fill="none" stroke="${gold}" stroke-width="1" opacity="0.3"/>
+    <circle cx="100" cy="55" r="45" fill="none" stroke="${gold}" stroke-width="0.5" opacity="0.15"/>
+  </svg>`;
+}
+
+function getLanternArt(dark) {
+  const gold = dark ? '#F2C94C' : '#C9856A';
+  const colors = ['#E07B39','#E8849A','#C9856A','#8BC34A','#9B59B6'];
+  return `<svg viewBox="0 0 200 160" xmlns="http://www.w3.org/2000/svg" width="200" height="160">
+    ${[0,1,2,3,4].map(i=>{
+      const x=20+i*38, y=30+Math.sin(i*1.2)*25, c=colors[i], h=50+Math.random()*20;
+      return `<line x1="${x}" y1="0" x2="${x}" y2="${y}" stroke="${gold}" stroke-width="0.8" opacity="0.5"/>
+      <ellipse cx="${x}" cy="${y-2}" rx="12" ry="3" fill="${gold}" opacity="0.6"/>
+      <path d="M${x-10} ${y} Q${x-13} ${y+h/2} ${x-10} ${y+h} L${x+10} ${y+h} Q${x+13} ${y+h/2} ${x+10} ${y} Z" fill="${c}" opacity="0.85"/>
+      <ellipse cx="${x}" cy="${y}" rx="10" ry="3" fill="${c}"/>
+      <ellipse cx="${x}" cy="${y+h}" rx="10" ry="3" fill="${c}" opacity="0.7"/>
+      <ellipse cx="${x}" cy="${y+h/2}" rx="8" ry="${h/2-2}" fill="${c}" opacity="0.2"/>
+      <line x1="${x-3}" y1="${y+h}" x2="${x-3}" y2="${y+h+8}" stroke="${gold}" stroke-width="0.8" opacity="0.5"/>
+      <line x1="${x+3}" y1="${y+h}" x2="${x+3}" y2="${y+h+8}" stroke="${gold}" stroke-width="0.8" opacity="0.5"/>
+      <circle cx="${x}" cy="${y+h/2}" r="4" fill="${gold}" opacity="0.5"/>`;
+    }).join('')}
+    <ellipse cx="100" cy="155" rx="80" ry="6" fill="${gold}" opacity="0.1"/>
+  </svg>`;
+}
+
+function getDharmaArt(dark) {
+  const gold = dark ? '#F2C94C' : '#C9856A';
+  const saffron = '#E07B39';
+  return `<svg viewBox="0 0 200 160" xmlns="http://www.w3.org/2000/svg" width="200" height="160">
+    <defs><radialGradient id="dg" cx="50%" cy="50%"><stop offset="0%" stop-color="${gold}" stop-opacity="0.3"/><stop offset="100%" stop-color="${gold}" stop-opacity="0"/></radialGradient></defs>
+    <circle cx="100" cy="80" r="65" fill="url(#dg)"/>
+    <g transform="translate(100,80)" class="dharma-wheel">
+      <circle r="58" fill="none" stroke="${gold}" stroke-width="4"/>
+      <circle r="46" fill="none" stroke="${gold}" stroke-width="1.5" opacity="0.4"/>
+      <circle r="12" fill="${saffron}" stroke="${gold}" stroke-width="2"/>
+      <circle r="7" fill="${gold}"/>
+      <circle r="3" fill="white" opacity="0.8"/>
+      ${[...Array(8)].map((_,i)=>{const a=i*(Math.PI/4);return `<line x1="${Math.cos(a)*12}" y1="${Math.sin(a)*12}" x2="${Math.cos(a)*46}" y2="${Math.sin(a)*46}" stroke="${gold}" stroke-width="3" stroke-linecap="round"/>`;}).join('')}
+      ${[...Array(8)].map((_,i)=>{const a=i*(Math.PI/4);return `<circle cx="${Math.cos(a)*50}" cy="${Math.sin(a)*50}" r="4" fill="${saffron}" stroke="${gold}" stroke-width="1.5"/>`;}).join('')}
+      ${[...Array(24)].map((_,i)=>{const a=i*(Math.PI/12);return `<circle cx="${Math.cos(a)*54}" cy="${Math.sin(a)*54}" r="1.5" fill="${gold}" opacity="0.6"/>`;}).join('')}
+    </g>
+    <ellipse cx="100" cy="150" rx="55" ry="8" fill="${gold}" opacity="0.15"/>
+    ${[...Array(5)].map((_,i)=>{const x=65+i*17.5;return `<ellipse cx="${x}" cy="148" rx="9" ry="5" fill="#E8849A" opacity="${0.4+i*0.05}" transform="rotate(${-10+i*5} ${x} 148)"/>`;}).join('')}
+  </svg>`;
+}
+
+const ART_FN = { 
+  lotus: getLotusArt, bodhi: getBodhiArt, lantern: getLanternArt, dharma: getDharmaArt,
+  serene: getBodhiArt, sunset: getLanternArt, golden: getDharmaArt, bloom: getLotusArt
+};
+
+function createBuddhaDataURI(color, dark) {
+  const fill = color || (dark ? '#F2C94C' : '#D4A017');
+  const bg = dark ? '#00000000' : '#00000000';
+  const svg = `<?xml version="1.0" encoding="UTF-8"?><svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'><g fill='${fill}' fill-opacity='0.95' transform='translate(0,8)'><ellipse cx='100' cy='170' rx='60' ry='12' fill='${fill}' fill-opacity='0.12'/><g transform='translate(100,85)'><circle cx='0' cy='-28' r='14' fill='${fill}'/><path d='M-34 18 C-28 -6 -8 -26 0 -26 C8 -26 28 -6 34 18 C30 26 12 38 0 38 C-12 38 -30 26 -34 18 Z' fill='${fill}'/></g></g></svg>`;
+  return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+}
+
+function generateStamp() {
+  const c = STAMP_COLORS[Math.floor(Math.random()*STAMP_COLORS.length)];
+  const motif = STAMP_MOTIFS[Math.floor(Math.random()*STAMP_MOTIFS.length)];
+  const year = new Date().getFullYear();
+  const blessing = PALI_BLESSINGS[Math.floor(Math.random()*PALI_BLESSINGS.length)];
+  const shapes = ['rect','circle','octagon'];
+  const shape = shapes[Math.floor(Math.random()*shapes.length)];
+  let stampSVG;
+  if (shape === 'circle') {
+    stampSVG = `<svg viewBox="0 0 80 80" width="64" height="64" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="40" cy="40" r="38" fill="${c.bg}" stroke="${c.border}" stroke-width="3"/>
+      <circle cx="40" cy="40" r="32" fill="none" stroke="${c.border}" stroke-width="1" stroke-dasharray="4,3" opacity="0.7"/>
+      <text x="40" y="28" text-anchor="middle" font-size="18" fill="${c.text}">${motif}</text>
+      <text x="40" y="44" text-anchor="middle" font-size="7" fill="${c.border}" font-family="sans-serif" letter-spacing="0.5">VESAK ${year}</text>
+      <text x="40" y="56" text-anchor="middle" font-size="5.5" fill="${c.text}" font-family="serif" font-style="italic">${blessing}</text>
+    </svg>`;
+  } else if (shape === 'octagon') {
+    stampSVG = `<svg viewBox="0 0 80 80" width="64" height="64" xmlns="http://www.w3.org/2000/svg">
+      <polygon points="25,4 55,4 76,25 76,55 55,76 25,76 4,55 4,25" fill="${c.bg}" stroke="${c.border}" stroke-width="3"/>
+      <polygon points="28,9 52,9 71,28 71,52 52,71 28,71 9,52 9,28" fill="none" stroke="${c.border}" stroke-width="1" opacity="0.5"/>
+      <text x="40" y="30" text-anchor="middle" font-size="18" fill="${c.text}">${motif}</text>
+      <text x="40" y="46" text-anchor="middle" font-size="7" fill="${c.border}" font-family="sans-serif" letter-spacing="0.5">VESAK ${year}</text>
+      <text x="40" y="58" text-anchor="middle" font-size="5.5" fill="${c.text}" font-family="serif" font-style="italic">${blessing}</text>
+    </svg>`;
+  } else {
+    const r = 3+Math.floor(Math.random()*6);
+    stampSVG = `<svg viewBox="0 0 80 80" width="64" height="64" xmlns="http://www.w3.org/2000/svg">
+      <rect x="3" y="3" width="74" height="74" rx="${r}" ry="${r}" fill="${c.bg}" stroke="${c.border}" stroke-width="3"/>
+      <rect x="8" y="8" width="64" height="64" rx="${r-1}" ry="${r-1}" fill="none" stroke="${c.border}" stroke-width="1" opacity="0.5" stroke-dasharray="4,3"/>
+      <text x="40" y="30" text-anchor="middle" font-size="18" fill="${c.text}">${motif}</text>
+      <text x="40" y="47" text-anchor="middle" font-size="7" fill="${c.border}" font-family="sans-serif" letter-spacing="0.5">VESAK ${year}</text>
+      <text x="40" y="60" text-anchor="middle" font-size="5.5" fill="${c.text}" font-family="serif" font-style="italic">${blessing}</text>
+    </svg>`;
+  }
+  currentStamp = stampSVG;
+  document.getElementById('stampContainer').innerHTML = stampSVG;
+}
+
+function updateCard() {
+  const sender = document.getElementById('senderName').value.trim();
+  const receiver = document.getElementById('receiverName').value.trim();
+  const msgIdx = parseInt(document.querySelector('input[name="msgTheme"]:checked')?.value || '0');
+  const theme = document.getElementById('cardTheme').value;
+  const dark = document.documentElement.classList.contains('dark');
+  // show From first, then To
+  document.getElementById('card-from').innerHTML = `From: <em>${sender || '—'}</em>`;
+  document.getElementById('card-to').innerHTML = `To: <em>${receiver || '—'}</em>`;
+  document.getElementById('card-message').textContent = MESSAGES[msgIdx];
+  document.getElementById('card-art').innerHTML = (ART_FN[theme] || ART_FN.lotus)(dark);
+
+  // update buddha motif based on theme
+  const buddhaMap = {
+    lotus: createBuddhaDataURI('#E8849A', dark),
+    bodhi: createBuddhaDataURI('#2D6A4F', dark),
+    lantern: createBuddhaDataURI('#E07B39', dark),
+    dharma: createBuddhaDataURI('#C9856A', dark),
+    serene: createBuddhaDataURI('#10B981', dark),
+    sunset: createBuddhaDataURI('#FB923C', dark),
+    golden: createBuddhaDataURI('#FFD166', dark),
+    bloom: createBuddhaDataURI('#EC4899', dark)
+  };
+  const img = document.getElementById('buddhaImg');
+  if (img) img.src = buddhaMap[theme] || buddhaMap.lotus;
+  if (!document.getElementById('stampContainer').innerHTML.trim()) generateStamp();
+}
+function openPreview() {
+  const modal = document.getElementById('previewModal');
+  const container = document.getElementById('modalCardContainer');
+  container.innerHTML = '';
+  const card = document.getElementById('card-preview');
+  const clone = card.cloneNode(true);
+  clone.id = 'modalCard';
+  // avoid duplicate ids inside modal clone
+  clone.querySelectorAll('[id]').forEach(el => { if (el.id !== 'modalCard') el.id = el.id + '-modal'; });
+  container.appendChild(clone);
+  modal.classList.add('show');
+  modal.setAttribute('aria-hidden','false');
+}
+
+function closePreview() {
+  const modal = document.getElementById('previewModal');
+  modal.classList.remove('show');
+  modal.setAttribute('aria-hidden','true');
+  document.getElementById('modalCardContainer').innerHTML = '';
+}
+
+async function downloadCard(elementId = 'card-preview') {
+  const card = document.getElementById(elementId);
+  if (!card) { showToast('⚠ Could not find card to download'); return; }
+  try {
+    const canvas = await html2canvas(card, { scale: 2, useCORS: true, backgroundColor: null, logging: false });
+    const link = document.createElement('a');
+    link.download = `vesak-card-${Date.now()}.png`;
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+    showToast('🪷 Card downloaded successfully!');
+  } catch(e) {
+    console.error(e);
+    showToast('⚠ Download failed. Try again.');
+  }
+}
+
+function shareWhatsApp() {
+  const sender = document.getElementById('senderName').value.trim() || 'A friend';
+  const receiver = document.getElementById('receiverName').value.trim() || 'you';
+  const msgIdx = parseInt(document.querySelector('input[name="msgTheme"]:checked')?.value||'0');
+  const text = `🪷 *Happy Vesak, ${receiver}!* 🪷\n\n${MESSAGES[msgIdx]}\n\n_With mettā,_\n*${sender}*\n\n☸ _Namo Buddhāya_ ☸`;
+  window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
+}
+
+function shareEmail() {
+  const sender = document.getElementById('senderName').value.trim() || 'A friend';
+  const receiver = document.getElementById('receiverName').value.trim() || '';
+  const msgIdx = parseInt(document.querySelector('input[name="msgTheme"]:checked')?.value||'0');
+  const subject = `Happy Vesak${receiver ? ', ' + receiver : ''}! 🪷`;
+  const body = `Dear ${receiver || 'Friend'},\n\n${MESSAGES[msgIdx]}\n\nWith loving-kindness (mettā),\n${sender}\n\n☸ Namo Buddhāya ☸\n\n---\nThis Vesak greeting was crafted with the Vesak Card Generator.`;
+  window.location.href = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+generateStamp();
+updateCard();
+</script>
+</body>
+</html>
